@@ -513,7 +513,7 @@ function sanitizeResponsesRequest(
   // rejects with `"Instructions are required"`. Lift any system/developer
   // items out of `input` and concatenate them.
   const lifted = liftSystemInstructions(out["input"], out["instructions"]);
-  out["input"] = lifted.input;
+  out["input"] = normalizeResponsesInputIds(lifted.input);
   if (lifted.instructions) out["instructions"] = lifted.instructions;
   // Cursor's "fast mode" appends `-extra` to the model slug (e.g.
   // `gpt-5.5-extra`); the Codex/ChatGPT backend rejects that suffix as an
@@ -596,6 +596,46 @@ function stringifyResponsesContent(content: unknown): string {
     if (typeof p?.["text"] === "string") parts.push(p["text"] as string);
   }
   return parts.join("");
+}
+
+const MAX_RESPONSES_ID_LENGTH = 64;
+
+/**
+ * Cursor can send item/call IDs longer than the Codex Responses limit.
+ * Sanitize them deterministically and rewrite both sides of a call reference
+ * together, while retaining the original prefix (`fc_`, `call_`, etc.).
+ */
+export function normalizeResponsesInputIds(input: unknown[]): unknown[] {
+  const replacements = new Map<string, string>();
+  return input.map((rawItem) => {
+    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return rawItem;
+
+    const item = { ...(rawItem as Record<string, unknown>) };
+    for (const key of ["id", "call_id"]) {
+      const value = item[key];
+      if (
+        typeof value !== "string" ||
+        (value.length <= MAX_RESPONSES_ID_LENGTH && /^[A-Za-z0-9_-]+$/.test(value))
+      ) {
+        continue;
+      }
+
+      let replacement = replacements.get(value);
+      if (!replacement) {
+        const sanitized = value.replace(/[^A-Za-z0-9_-]/g, "_");
+        const digest = Bun.hash(value).toString(16).padStart(16, "0");
+        if (sanitized.length <= MAX_RESPONSES_ID_LENGTH) {
+          replacement = sanitized;
+        } else {
+          const prefixLength = MAX_RESPONSES_ID_LENGTH - digest.length - 1;
+          replacement = `${sanitized.slice(0, prefixLength)}_${digest}`;
+        }
+        replacements.set(value, replacement);
+      }
+      item[key] = replacement;
+    }
+    return item;
+  });
 }
 
 type ChatCompletionStreamState = {

@@ -25,6 +25,11 @@ describe("ModelsCatalog", () => {
     );
     const listed = await new ModelsCatalog(cachePath).listModels();
     expect(listed.source).toBe("file");
-    expect(listed.ids.sort()).toEqual(["gpt-5.6-luna", "gpt-5.6-terra", "gpt-reserve"]);
+    expect(listed.ids.sort()).toEqual([
+      "gpt-5.6-luna",
+      "gpt-5.6-terra",
+      "gpt-6-sol",
+      "gpt-reserve",
+    ]);
   });
 });

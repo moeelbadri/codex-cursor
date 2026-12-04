@@ -4,6 +4,7 @@ import {
   mergeModelSlugLists,
   parseModelsCacheJson,
   readClientVersionFromCacheText,
+  VERIFIED_COMPATIBLE_MODEL_IDS,
 } from "./models.ts";
 
 describe("parseModelsCacheJson", () => {
@@ -38,5 +39,9 @@ describe("parseModelsCacheJson", () => {
   test("invalid json yields empty list for caller fallback", () => {
     expect(parseModelsCacheJson("not-json")).toEqual([]);
     expect(FALLBACK_MODEL_IDS.length).toBeGreaterThan(0);
+  });
+
+  test("keeps verified endpoint-compatible aliases visible", () => {
+    expect(VERIFIED_COMPATIBLE_MODEL_IDS).toContain("gpt-6-sol");
   });
 });

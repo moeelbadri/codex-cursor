@@ -21,6 +21,11 @@ export const FALLBACK_MODEL_IDS = [
   "codex-auto-review",
 ];
 
+// The live catalog can lag behind a model slug that the Responses endpoint
+// already accepts. Keep this verified compatibility alias visible to clients
+// until the upstream catalog advertises it directly.
+export const VERIFIED_COMPATIBLE_MODEL_IDS = ["gpt-6-sol"];
+
 type CachedModel = {
   slug?: string;
   visibility?: string;
@@ -181,6 +186,7 @@ export class ModelsCatalog {
     const merged = mergeModelSlugLists(
       remote,
       file,
+      VERIFIED_COMPATIBLE_MODEL_IDS,
       remote.length === 0 && file.length === 0 ? FALLBACK_MODEL_IDS : [],
     );
 
